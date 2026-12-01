@@ -1,9 +1,9 @@
-// version 1126.0.1
+// version 1126.1.0
 
 (function () {
   'use strict';
 
-  const VERSION = '1126.0.1';
+  const VERSION = '1126.1.0';
   const doc = window.frameElement ? window.parent.document : document;
   const win = window.frameElement ? window.parent : window;
   const STORAGE_KEY = 'menu_cleaner3_settings'; 
@@ -314,6 +314,7 @@
     groupCollapsed: {},  // { groupId: boolean }            — 管理面板父分组折叠；缺省一律收起
     userDrawerCollapsed: {}, // { 'userSettings|标签': boolean } — 用户设置伪抽屉；缺省全收起
     qrPanelCollapsed: false, // QR 面板折叠状态
+    qrFollowInput: false, // 输入栏聚焦时显示 QR
     isolateCustomCss: false, // 独立"自定义CSS"块
     customFontColorEnabled: false, // 是否指定字体颜色（默认关闭，关闭时继承酒馆字体属性）
     customFontColor: null,   // 自定义 RGB 颜色 { r, g, b }；null 表示未指定，首次开启自动抓取
@@ -383,6 +384,7 @@
       if (!Array.isArray(s.excludedSelectors)) s.excludedSelectors = [];
       if (typeof s.customFontColorEnabled !== 'boolean') s.customFontColorEnabled = false;
       if (typeof s.wandSubgroupClickFixEnabled !== 'boolean') s.wandSubgroupClickFixEnabled = false;
+      if (typeof s.qrFollowInput !== 'boolean') s.qrFollowInput = false;
       if (s.customFontColor && typeof s.customFontColor === 'object') {
         s.customFontColor = {
           r: clampRgb(s.customFontColor.r, 238),
@@ -444,6 +446,9 @@
       }
       if (obj.wandSubgroupClickFixEnabled !== undefined && typeof obj.wandSubgroupClickFixEnabled !== 'boolean') {
         return { valid: false, error: 'wandSubgroupClickFixEnabled 必须为布尔值喵' };
+      }
+      if (obj.qrFollowInput !== undefined && typeof obj.qrFollowInput !== 'boolean') {
+        return { valid: false, error: 'qrFollowInput 必须为布尔值喵' };
       }
       if (obj.order !== undefined) {
         if (typeof obj.order !== 'object' || obj.order === null || Array.isArray(obj.order)) {
@@ -1394,6 +1399,8 @@
       '#mc3-qr-toggle-btn{order:4;padding:1px;user-select:none;cursor:pointer;display:flex;align-items:center;justify-content:center;width:var(--bottomFormBlockSize,1.5em);height:var(--bottomFormBlockSize,1.5em);}',
       '.mc3-qr-content-collapsed{display:none !important;}',
       '#send_form #qr--bar.mc3-qr-bar-collapsed,#qr--bar.mc3-qr-bar-collapsed{display:none !important;}',
+      ':is(#form_sheld #send_form,#send_form) #qr--bar.mc3-qr-follow-input:not(.mc3-qr-input-active):not(:active){display:none !important;}',
+      ':is(#form_sheld #send_form,#send_form) #qr--bar.mc3-qr-follow-input:is(.mc3-qr-input-active,:active):not([hidden],.displayNone,.mc3-hidden){display:flex;visibility:visible;opacity:1;pointer-events:auto;}',
       '.mc3-user-drawer-header{cursor:pointer;user-select:none;}',
       '#UI-presets-block > h4.mc3-user-drawer-header, #CustomCSS-block > h4.mc3-user-drawer-header{position:relative;}',
       '#UI-presets-block > h4.mc3-user-drawer-header > button.mc3-user-drawer-arrow, #CustomCSS-block > h4.mc3-user-drawer-header > button.mc3-user-drawer-arrow{position:absolute;left:5px;top:50%;transform:translateY(-50%);}',
@@ -1951,7 +1958,17 @@
     }
   }
 
-  // QR 面板折叠控制：内容非空时向输入栏（默认魔棒右侧）注入图标按钮
+  function syncQrInputFocus(bar, focus) {
+    const inputFocused = focus?.id === 'send_textarea' && bar.closest('#send_form')?.contains(focus);
+    bar.classList.toggle('mc3-qr-input-active', !!inputFocused || bar.contains(focus));
+  }
+
+  function onQrFocusChange(event) {
+    const bar = doc.querySelector('#qr--bar.mc3-qr-follow-input');
+    if (bar) syncQrInputFocus(bar, event.type === 'focusout' ? event.relatedTarget : event.target);
+  }
+
+  // QR 面板支持随输入栏显示和箭头折叠
   function applyQrPanelFold() {
     const bar = doc.querySelector('#qr--bar');
     let toggleBtn = doc.getElementById(QR_TOGGLE_BTN_ID);
@@ -1974,7 +1991,13 @@
       for (const ch of bar.children) ManagedDom.restoreClass(ch, 'mc3-qr-content-collapsed');
     };
 
-    if (!isGroupEnabled('qrPanel') || isProtected(bar)) { clearFold(); return; }
+    const protectedBar = isProtected(bar);
+    const followInput = !!(settings.enabled && settings.qrFollowInput && !protectedBar
+      && bar.closest('#send_form')?.querySelector('#send_textarea'));
+    bar.classList.toggle('mc3-qr-follow-input', followInput);
+    if (followInput) syncQrInputFocus(bar, doc.activeElement);
+    else bar.classList.remove('mc3-qr-input-active');
+    if (followInput || !isGroupEnabled('qrPanel') || protectedBar) { clearFold(); return; }
 
     const contents = [];
     const collectVisibleQrItems = (node) => {
@@ -2855,6 +2878,10 @@
     }
     
     html += '</div>';
+    html += '<div class="mc3-setting-row">' +
+      '<label class="mc3-setting-label" for="mc3-set-qr-follow-input">QR 随输入栏显示</label>' +
+      '<input type="checkbox" id="mc3-set-qr-follow-input" class="mc3-checkbox" data-action="set-qr-follow-input"' + (settings.qrFollowInput ? ' checked' : '') + '>' +
+      '</div>';
     html += '<div class="mc3-setting-row" style="gap:12px;">' +
       '<div style="min-width:0;flex:1;">' +
         '<label class="mc3-setting-label" for="mc3-set-wand-subgroup-click-fix">TT魔棒子分组补丁</label>' +
@@ -3113,6 +3140,10 @@
     'set-wand-subgroup-click-fix': (t) => {
       settings.wandSubgroupClickFixEnabled = !!t.checked;
       saveSettings();
+    },
+
+    'set-qr-follow-input': (t) => {
+      settings.qrFollowInput = t.checked; saveSettings(); applyAll();
     },
 
     'set-colmode': (t) => { setColumnMode(t.getAttribute('data-val')); renderPopup(); },
@@ -3658,6 +3689,8 @@
 
   function init() {
     Store.load();
+    doc.addEventListener('focusin', onQrFocusChange, true);
+    doc.addEventListener('focusout', onQrFocusChange, true);
     setupObserver();
     const records = applyAll();
     setupLaunchers();
