@@ -1,9 +1,9 @@
-// version 1126.1.0
+// version 1202.0.0
 
 (function () {
   'use strict';
 
-  const VERSION = '1126.1.0';
+  const VERSION = '1202.0.0';
   const doc = window.frameElement ? window.parent.document : document;
   const win = window.frameElement ? window.parent : window;
   const STORAGE_KEY = 'menu_cleaner3_settings'; 
@@ -314,7 +314,7 @@
     groupCollapsed: {},  // { groupId: boolean }            — 管理面板父分组折叠；缺省一律收起
     userDrawerCollapsed: {}, // { 'userSettings|标签': boolean } — 用户设置伪抽屉；缺省全收起
     qrPanelCollapsed: false, // QR 面板折叠状态
-    qrFollowInput: false, // 输入栏聚焦时显示 QR
+    qrDisplayMode: 'inputArrow', // QR 栏展开方式: 'barArrow' | 'inputArrow' | 'focusInput'
     isolateCustomCss: false, // 独立"自定义CSS"块
     customFontColorEnabled: false, // 是否指定字体颜色（默认关闭，关闭时继承酒馆字体属性）
     customFontColor: null,   // 自定义 RGB 颜色 { r, g, b }；null 表示未指定，首次开启自动抓取
@@ -357,6 +357,16 @@
   }
 
   const Store = {
+    QR_DISPLAY_MODES: [
+      ['barArrow', 'QR栏上方小箭头'],
+      ['inputArrow', '输入框旁小箭头'],
+      ['focusInput', '聚焦输入框时自动展开'],
+    ],
+
+    isValidQrDisplayMode(v) {
+      return typeof v === 'string' && Store.QR_DISPLAY_MODES.some(([k]) => k === v);
+    },
+
     getCtx() {
       try { return win.SillyTavern && win.SillyTavern.getContext ? win.SillyTavern.getContext() : null; }
       catch (e) { return null; }
@@ -367,6 +377,9 @@
     // 对非全局加载的元素的处理
     // 插件不清理列表中的空id，以便非全局加载的元素被注入时能根据id匹配归位
     normalize(s) {
+      if (s.qrDisplayMode === undefined && typeof s.qrFollowInput === 'boolean') {
+        s.qrDisplayMode = s.qrFollowInput ? 'focusInput' : 'inputArrow';
+      }
       const d = defaultSettings;
       for (const k in d) {
         if (s[k] === undefined) s[k] = (typeof d[k] === 'object' && d[k] !== null)
@@ -384,7 +397,10 @@
       if (!Array.isArray(s.excludedSelectors)) s.excludedSelectors = [];
       if (typeof s.customFontColorEnabled !== 'boolean') s.customFontColorEnabled = false;
       if (typeof s.wandSubgroupClickFixEnabled !== 'boolean') s.wandSubgroupClickFixEnabled = false;
-      if (typeof s.qrFollowInput !== 'boolean') s.qrFollowInput = false;
+      if (!Store.isValidQrDisplayMode(s.qrDisplayMode)) {
+        s.qrDisplayMode = s.qrFollowInput === true ? 'focusInput' : 'inputArrow';
+      }
+      delete s.qrFollowInput;
       if (s.customFontColor && typeof s.customFontColor === 'object') {
         s.customFontColor = {
           r: clampRgb(s.customFontColor.r, 238),
@@ -446,6 +462,9 @@
       }
       if (obj.wandSubgroupClickFixEnabled !== undefined && typeof obj.wandSubgroupClickFixEnabled !== 'boolean') {
         return { valid: false, error: 'wandSubgroupClickFixEnabled 必须为布尔值喵' };
+      }
+      if (obj.qrDisplayMode !== undefined && !Store.isValidQrDisplayMode(obj.qrDisplayMode)) {
+        return { valid: false, error: 'qrDisplayMode 必须为 barArrow、inputArrow 或 focusInput 喵' };
       }
       if (obj.qrFollowInput !== undefined && typeof obj.qrFollowInput !== 'boolean') {
         return { valid: false, error: 'qrFollowInput 必须为布尔值喵' };
@@ -518,32 +537,34 @@
       return { valid: true };
     },
 
+    hydrateFrom(raw) {
+      return Store.normalize(raw && typeof raw === 'object' ? Object.assign({}, raw) : {});
+    },
+
     load() {
       const ctx = Store.getCtx();
       const ext = ctx && ctx.extensionSettings ? ctx.extensionSettings[EXT_KEY] : null;
       if (ext && typeof ext === 'object') {
-        settings = Object.assign(Store.freshDefaults(), ext);
-      } else {
-        // 这部分用来从浏览器缓存中迁移数据至配置文件，但由于插件持久化存储已经推送很久，所以可以考虑移除
-        try {
-          const raw = win.localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            settings = Object.assign(Store.freshDefaults(), JSON.parse(raw));
-            if (ctx && ctx.extensionSettings && ctx.saveSettingsDebounced) {
-              ctx.extensionSettings[EXT_KEY] = settings;
-              ctx.saveSettingsDebounced();
-              win.localStorage.removeItem(STORAGE_KEY);
-              console.log('[菜单精简器] 已从 localStorage 迁移至 extension_settings');
-            }
-          } else {
-            settings = Store.freshDefaults();
-          }
-        } catch (e) {
-          console.warn('[菜单精简器] 读取设置失败，用默认值', e);
-          settings = Store.freshDefaults();
-        }
+        settings = Store.hydrateFrom(ext);
+        return settings;
       }
-      Store.normalize(settings);
+      // 这部分用来从浏览器缓存中迁移数据至配置文件，但由于插件持久化存储已经推送很久，所以可以考虑移除
+      try {
+        const raw = win.localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          settings = Store.hydrateFrom(JSON.parse(raw));
+          if (ctx && ctx.extensionSettings && ctx.saveSettingsDebounced) {
+            ctx.extensionSettings[EXT_KEY] = settings;
+            ctx.saveSettingsDebounced();
+            win.localStorage.removeItem(STORAGE_KEY);
+            console.log('[菜单精简器] 已从 localStorage 迁移至 extension_settings');
+          }
+          return settings;
+        }
+      } catch (e) {
+        console.warn('[菜单精简器] 读取设置失败，用默认值', e);
+      }
+      settings = Store.hydrateFrom(null);
       return settings;
     },
 
@@ -592,9 +613,8 @@
         throw new Error(val.error || '配置格式校验失败');
       }
       const curTab = settings.activeTab || 'settings';
-      const nextSettings = Object.assign(Store.freshDefaults(), parsed);
+      const nextSettings = Store.hydrateFrom(parsed);
       nextSettings.activeTab = curTab;
-      Store.normalize(nextSettings);
 
       // 清理旧配置中的自定义selector (customSelectors) 防止残留
       if (typeof doc !== 'undefined' && doc && typeof doc.querySelectorAll === 'function') {
@@ -1396,9 +1416,15 @@
       '.mc3-native-subgroup-arrow{width:12px;flex:0 0 12px;font-size:10px;opacity:.72;text-align:center;}',
       '.mc3-native-subgroup-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
       '.mc3-user-drawer-collapsed{display:none !important;}',
-      '#mc3-qr-toggle-btn{order:4;padding:1px;user-select:none;cursor:pointer;display:flex;align-items:center;justify-content:center;width:var(--bottomFormBlockSize,1.5em);height:var(--bottomFormBlockSize,1.5em);}',
+      '#mc3-qr-toggle-btn.mc3-qr-toggle-input{order:4;padding:1px;user-select:none;cursor:pointer;display:flex;align-items:center;justify-content:center;width:var(--bottomFormBlockSize,1.5em);height:var(--bottomFormBlockSize,1.5em);}',
+      '#mc3-qr-toggle-btn.mc3-qr-toggle-bar{display:inline-flex;align-items:center;justify-content:center;padding:2px 6px;font-size:10px;line-height:1;border-radius:4px;cursor:pointer;user-select:none;background:var(--black30a,rgba(0,0,0,.25));color:inherit;border:1px solid var(--SmartThemeBorderColor,#555);margin-right:4px;flex-shrink:0;order:-999999;}',
+      '#mc3-qr-toggle-btn.mc3-qr-toggle-bar:hover{background:var(--black50a,rgba(128,128,128,.3));}',
+      '#mc3-qr-toggle-btn.mc3-qr-toggle-bar .mc3-qr-arrow{font-size:10px;opacity:.85;}',
       '.mc3-qr-content-collapsed{display:none !important;}',
-      '#send_form #qr--bar.mc3-qr-bar-collapsed,#qr--bar.mc3-qr-bar-collapsed{display:none !important;}',
+      '#send_form #qr--bar.mc3-qr-bar-collapsed:not(.mc3-qr-bar-inline),#qr--bar.mc3-qr-bar-collapsed:not(.mc3-qr-bar-inline){display:none !important;}',
+      '#qr--bar.mc3-qr-bar-collapsed.mc3-qr-bar-inline{display:flex !important;justify-content:center !important;align-items:center !important;width:100% !important;margin:0 auto !important;}',
+      '#qr--bar.mc3-qr-bar-collapsed.mc3-qr-bar-inline > #mc3-qr-toggle-btn.mc3-qr-toggle-bar{margin-right:0 !important;}',
+      '@media screen and (max-width:800px){#qr--bar.mc3-qr-bar-collapsed.mc3-qr-bar-inline{padding-left:0 !important;padding-right:0 !important;}}',
       ':is(#form_sheld #send_form,#send_form) #qr--bar.mc3-qr-follow-input:not(.mc3-qr-input-active):not(:active){display:none !important;}',
       ':is(#form_sheld #send_form,#send_form) #qr--bar.mc3-qr-follow-input:is(.mc3-qr-input-active,:active):not([hidden],.displayNone,.mc3-hidden){display:flex;visibility:visible;opacity:1;pointer-events:auto;}',
       '.mc3-user-drawer-header{cursor:pointer;user-select:none;}',
@@ -1968,73 +1994,52 @@
     if (bar) syncQrInputFocus(bar, event.type === 'focusout' ? event.relatedTarget : event.target);
   }
 
-  // QR 面板支持随输入栏显示和箭头折叠
-  function applyQrPanelFold() {
-    const bar = doc.querySelector('#qr--bar');
-    let toggleBtn = doc.getElementById(QR_TOGGLE_BTN_ID);
-    const removeToggleBtn = () => {
-      if (!toggleBtn) return;
-      ManagedDom.elements.delete(toggleBtn);
-      suppressObserver = true;
-      toggleBtn.remove();
-      win.setTimeout(() => { suppressObserver = false; }, 0);
-      toggleBtn = null;
-    };
-    if (!bar) {
-      removeToggleBtn();
-      return;
+  function toggleQrPanelCollapsed(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    settings.qrPanelCollapsed = !settings.qrPanelCollapsed;
+    saveSettings();
+    applyAll();
+  }
+
+  function ensureQrBarToggleBtn(bar, toggleBtn) {
+    if (!toggleBtn) {
+      toggleBtn = doc.createElement('button');
+      toggleBtn.type = 'button';
+      toggleBtn.id = QR_TOGGLE_BTN_ID;
+      toggleBtn.className = 'mc3-qr-toggle-btn mc3-qr-toggle-bar';
+      toggleBtn.dataset.qrMode = 'barArrow';
+      toggleBtn.setAttribute('aria-controls', 'qr--bar');
+      toggleBtn.addEventListener('click', toggleQrPanelCollapsed);
+      if (isExcluded(toggleBtn)) return null;
     }
+    if (toggleBtn.parentNode !== bar) {
+      suppressObserver = true;
+      bar.insertBefore(toggleBtn, bar.firstChild);
+      win.setTimeout(() => { suppressObserver = false; }, 0);
+    }
+    return toggleBtn;
+  }
 
-    const clearFold = () => {
-      removeToggleBtn();
-      ManagedDom.restoreClass(bar, 'mc3-qr-bar-collapsed');
-      for (const ch of bar.children) ManagedDom.restoreClass(ch, 'mc3-qr-content-collapsed');
-    };
-
-    const protectedBar = isProtected(bar);
-    const followInput = !!(settings.enabled && settings.qrFollowInput && !protectedBar
-      && bar.closest('#send_form')?.querySelector('#send_textarea'));
-    bar.classList.toggle('mc3-qr-follow-input', followInput);
-    if (followInput) syncQrInputFocus(bar, doc.activeElement);
-    else bar.classList.remove('mc3-qr-input-active');
-    if (followInput || !isGroupEnabled('qrPanel') || protectedBar) { clearFold(); return; }
-
-    const contents = [];
-    const collectVisibleQrItems = (node) => {
-      if (!node || node.id === QR_TOGGLE_BTN_ID || node.id === 'qr--popoutTrigger') return;
-      if (node.classList.contains('mc3-hidden')) return;
-      if (node.classList.contains('qr--buttons')) {
-        for (const sub of node.children) collectVisibleQrItems(sub);
-        return;
-      }
-      contents.push(node);
-    };
-    for (const ch of bar.children) collectVisibleQrItems(ch);
-    if (contents.length === 0) { clearFold(); return; }
-
+  function ensureQrInputToggleBtn(toggleBtn) {
     const leftForm = doc.querySelector('#leftSendForm');
     const preferRight = isGroupEnabled('sendForm') && settings.column[QR_TOGGLE_BTN_KEY] === 1;
     const hostForm = doc.querySelector(preferRight ? '#rightSendForm' : '#leftSendForm');
-    if (!hostForm || isExcluded(hostForm)) { clearFold(); return; }
+    if (!hostForm || isExcluded(hostForm)) return null;
 
     if (!toggleBtn) {
       toggleBtn = doc.createElement('div');
       toggleBtn.id = QR_TOGGLE_BTN_ID;
-      toggleBtn.className = 'fa-solid interactable mc3-qr-toggle-btn';
+      toggleBtn.className = 'fa-solid interactable mc3-qr-toggle-btn mc3-qr-toggle-input';
+      toggleBtn.dataset.qrMode = 'inputArrow';
       toggleBtn.setAttribute('role', 'button');
       toggleBtn.tabIndex = 0;
       toggleBtn.setAttribute('aria-controls', 'qr--bar');
-      const onToggleQr = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        settings.qrPanelCollapsed = !settings.qrPanelCollapsed;
-        saveSettings();
-        applyAll();
-      };
-      toggleBtn.addEventListener('click', onToggleQr);
+      toggleBtn.addEventListener('click', toggleQrPanelCollapsed);
       toggleBtn.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') onToggleQr(e);
+        if (e.key === 'Enter' || e.key === ' ') toggleQrPanelCollapsed(e);
       });
+      if (isExcluded(toggleBtn)) return null;
       if (settings.nativeColumn[QR_TOGGLE_BTN_KEY] === undefined) {
         settings.nativeColumn[QR_TOGGLE_BTN_KEY] = 0;
       }
@@ -2061,20 +2066,82 @@
         win.setTimeout(() => { suppressObserver = false; }, 0);
       }
     }
+    return toggleBtn;
+  }
 
-    if (isExcluded(toggleBtn)) { clearFold(); return; }
+  // QR栏与可选展开方式
+  function applyQrPanelFold() {
+    const bar = doc.querySelector('#qr--bar');
+    let toggleBtn = doc.getElementById(QR_TOGGLE_BTN_ID);
+    const removeToggleBtn = () => {
+      if (!toggleBtn) return;
+      ManagedDom.elements.delete(toggleBtn);
+      suppressObserver = true;
+      toggleBtn.remove();
+      win.setTimeout(() => { suppressObserver = false; }, 0);
+      toggleBtn = null;
+    };
+    if (!bar) {
+      removeToggleBtn();
+      return;
+    }
+
+    const clearFold = () => {
+      removeToggleBtn();
+      ManagedDom.restoreClass(bar, 'mc3-qr-bar-collapsed');
+      ManagedDom.restoreClass(bar, 'mc3-qr-bar-inline');
+      for (const ch of bar.children) ManagedDom.restoreClass(ch, 'mc3-qr-content-collapsed');
+    };
+
+    const mode = settings.qrDisplayMode || 'inputArrow';
+    const protectedBar = isProtected(bar);
+    const qrEnabled = isGroupEnabled('qrPanel');
+    const followInput = !!(qrEnabled && mode === 'focusInput' && !protectedBar
+      && bar.closest('#send_form')?.querySelector('#send_textarea'));
+    bar.classList.toggle('mc3-qr-follow-input', followInput);
+    if (followInput) syncQrInputFocus(bar, doc.activeElement);
+    else bar.classList.remove('mc3-qr-input-active');
+    if (mode === 'focusInput' || !qrEnabled || protectedBar) { clearFold(); return; }
+
+    if (toggleBtn && toggleBtn.dataset.qrMode !== mode) removeToggleBtn();
+
+    const contents = [];
+    const collectVisibleQrItems = (node) => {
+      if (!node || node.id === QR_TOGGLE_BTN_ID || node.id === 'qr--popoutTrigger') return;
+      if (node.classList.contains('mc3-hidden')) return;
+      if (node.classList.contains('qr--buttons')) {
+        for (const sub of node.children) collectVisibleQrItems(sub);
+        return;
+      }
+      contents.push(node);
+    };
+    for (const ch of bar.children) collectVisibleQrItems(ch);
+    if (contents.length === 0) { clearFold(); return; }
+
+    toggleBtn = mode === 'barArrow'
+      ? ensureQrBarToggleBtn(bar, toggleBtn)
+      : ensureQrInputToggleBtn(toggleBtn);
+    if (!toggleBtn || isExcluded(toggleBtn)) { clearFold(); return; }
 
     const isCollapsed = !!settings.qrPanelCollapsed;
-    toggleBtn.classList.toggle('fa-chevron-up', isCollapsed);
-    toggleBtn.classList.toggle('fa-chevron-down', !isCollapsed);
     const expanded = isCollapsed ? 'false' : 'true';
-    if (toggleBtn.getAttribute('aria-expanded') !== expanded) toggleBtn.setAttribute('aria-expanded', expanded);
     const titleText = isCollapsed ? '展开QR面板 (' + contents.length + '个条目)' : '折叠QR面板';
+
+    if (mode === 'barArrow') {
+      const arrowHtml = '<span class="mc3-qr-arrow">' + (isCollapsed ? '▲' : '▼') + '</span>';
+      if (toggleBtn.innerHTML !== arrowHtml) toggleBtn.innerHTML = arrowHtml;
+      ManagedDom.toggle(bar, 'mc3-qr-bar-inline', true);
+    } else {
+      toggleBtn.classList.toggle('fa-chevron-up', isCollapsed);
+      toggleBtn.classList.toggle('fa-chevron-down', !isCollapsed);
+      ManagedDom.restoreClass(bar, 'mc3-qr-bar-inline');
+    }
+    if (toggleBtn.getAttribute('aria-expanded') !== expanded) toggleBtn.setAttribute('aria-expanded', expanded);
     if (toggleBtn.title !== titleText) toggleBtn.title = titleText;
 
     ManagedDom.toggle(bar, 'mc3-qr-bar-collapsed', isCollapsed);
     for (const child of bar.children) {
-      if (child.id === 'qr--popoutTrigger') continue;
+      if (child.id === QR_TOGGLE_BTN_ID || child.id === 'qr--popoutTrigger') continue;
       ManagedDom.toggle(child, 'mc3-qr-content-collapsed', isCollapsed);
     }
   }
@@ -2451,6 +2518,10 @@
     '.mc3-btn{cursor:pointer;background:var(--black30a,rgba(0,0,0,.3));color:inherit;border:1px solid var(--SmartThemeBorderColor,#555);border-radius:6px;padding:5px 12px;font-size:12px;font-weight:500;transition:all .15s;}' +
     '.mc3-btn:hover{background:var(--black50a,rgba(128,128,128,.3));border-color:var(--SmartThemeQuoteColor,#3a6);}' +
     '.mc3-btn:active{transform:scale(.97);}' +
+    '.mc3-select{cursor:pointer;background:var(--black30a,rgba(0,0,0,.3));color:inherit;border:1px solid var(--SmartThemeBorderColor,#555);border-radius:6px;padding:5px 10px;font-size:12px;font-family:inherit;outline:none;max-width:58%;flex-shrink:0;transition:border-color .15s,background .15s;}' +
+    '.mc3-select:hover,.mc3-select:focus{border-color:var(--SmartThemeQuoteColor,#3a6);}' +
+    '.mc3-select option{background:#1e1e1e;color:var(--mc3-font-color,var(--SmartThemeBodyColor,#eee));}' +
+    '@supports (color:oklch(from #eee l c h)){.mc3-select option{background-color:oklch(from var(--mc3-font-color,var(--SmartThemeBodyColor,#eee)) clamp(.12,calc((.56 - l) * 100),.97) 0 0 / 1);}}' +
     // RGB 拾色器样式
     '.mc3-color-picker-box{display:flex;flex-direction:column;gap:10px;margin-top:10px;padding:12px;background:var(--black30a,rgba(0,0,0,.25));border:1px solid var(--SmartThemeBorderColor,#444);border-radius:8px;box-sizing:border-box;}' +
     '.mc3-rgb-row{display:flex;align-items:center;gap:10px;}' +
@@ -2878,9 +2949,14 @@
     }
     
     html += '</div>';
-    html += '<div class="mc3-setting-row">' +
-      '<label class="mc3-setting-label" for="mc3-set-qr-follow-input">QR 随输入栏显示</label>' +
-      '<input type="checkbox" id="mc3-set-qr-follow-input" class="mc3-checkbox" data-action="set-qr-follow-input"' + (settings.qrFollowInput ? ' checked' : '') + '>' +
+    const curQrMode = settings.qrDisplayMode || 'inputArrow';
+    html += '<div class="mc3-setting-row" style="gap:12px;">' +
+      '<label class="mc3-setting-label" for="mc3-set-qr-display-mode">QR栏展开方式</label>' +
+      '<select id="mc3-set-qr-display-mode" class="mc3-select" data-action="set-qr-display-mode">' +
+      Store.QR_DISPLAY_MODES.map(([val, text]) =>
+        '<option value="' + val + '"' + (curQrMode === val ? ' selected' : '') + '>' + text + '</option>'
+      ).join('') +
+      '</select>' +
       '</div>';
     html += '<div class="mc3-setting-row" style="gap:12px;">' +
       '<div style="min-width:0;flex:1;">' +
@@ -3116,6 +3192,12 @@
     popup.addEventListener('change', (e) => {
       if (e.target && e.target.classList.contains('mc3-rgb-slider')) {
         saveSettings();
+        return;
+      }
+      const select = e.target && e.target.closest ? e.target.closest('select[data-action]') : null;
+      if (select) {
+        const handler = POPUP_ACTIONS[select.getAttribute('data-action')];
+        if (handler) handler(select, e);
       }
     });
   }
@@ -3142,8 +3224,12 @@
       saveSettings();
     },
 
-    'set-qr-follow-input': (t) => {
-      settings.qrFollowInput = t.checked; saveSettings(); applyAll();
+    'set-qr-display-mode': (t) => {
+      const val = t.value;
+      if (!Store.isValidQrDisplayMode(val)) return;
+      settings.qrDisplayMode = val;
+      saveSettings();
+      applyAll();
     },
 
     'set-colmode': (t) => { setColumnMode(t.getAttribute('data-val')); renderPopup(); },
@@ -3349,7 +3435,7 @@
   };
 
   function onPopupClick(e) {
-    const t = e.target.closest('[data-action]'); if (!t) return;
+    const t = e.target.closest('[data-action]'); if (!t || t.tagName === 'SELECT') return;
     const handler = POPUP_ACTIONS[t.getAttribute('data-action')];
     if (handler) handler(t, e);
   }
