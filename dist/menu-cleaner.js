@@ -1425,8 +1425,11 @@
       '#qr--bar.mc3-qr-bar-collapsed.mc3-qr-bar-inline{display:flex !important;justify-content:center !important;align-items:center !important;width:100% !important;margin:0 auto !important;}',
       '#qr--bar.mc3-qr-bar-collapsed.mc3-qr-bar-inline > #mc3-qr-toggle-btn.mc3-qr-toggle-bar{margin-right:0 !important;}',
       '@media screen and (max-width:800px){#qr--bar.mc3-qr-bar-collapsed.mc3-qr-bar-inline{padding-left:0 !important;padding-right:0 !important;}}',
-      ':is(#form_sheld #send_form,#send_form) #qr--bar.mc3-qr-follow-input:not(.mc3-qr-input-active):not(:active){display:none !important;}',
-      ':is(#form_sheld #send_form,#send_form) #qr--bar.mc3-qr-follow-input:is(.mc3-qr-input-active,:active):not([hidden],.displayNone,.mc3-hidden){display:flex;visibility:visible;opacity:1;pointer-events:auto;}',
+      ':is(#form_sheld #send_form,#send_form) #qr--bar.mc3-qr-follow-input:not([hidden],.displayNone,.mc3-hidden){display:flex;interpolate-size:allow-keywords;overflow-x:auto;overflow-y:hidden;transform-origin:bottom center;}',
+      ':is(#form_sheld #send_form,#send_form) #qr--bar.mc3-qr-follow-input:not(.mc3-qr-input-active):not(:active):not([hidden],.displayNone,.mc3-hidden){max-height:0 !important;min-height:0 !important;opacity:0 !important;padding-top:0 !important;padding-bottom:0 !important;margin-top:0 !important;margin-bottom:0 !important;border-top-width:0 !important;border-bottom-width:0 !important;overflow:hidden !important;visibility:hidden !important;pointer-events:none !important;transform:translateY(4px);transition:max-height .24s cubic-bezier(.4,0,.2,1),opacity .18s ease,transform .24s cubic-bezier(.4,0,.2,1),padding .24s cubic-bezier(.4,0,.2,1),margin .24s cubic-bezier(.4,0,.2,1),border-width .24s cubic-bezier(.4,0,.2,1),visibility 0s linear .24s;}',
+      ':is(#form_sheld #send_form,#send_form) #qr--bar.mc3-qr-follow-input:is(.mc3-qr-input-active,:active):not([hidden],.displayNone,.mc3-hidden){max-height:240px;opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0);transition:max-height .24s cubic-bezier(.4,0,.2,1),opacity .2s ease,transform .24s cubic-bezier(.4,0,.2,1),padding .24s cubic-bezier(.4,0,.2,1),margin .24s cubic-bezier(.4,0,.2,1),border-width .24s cubic-bezier(.4,0,.2,1),visibility 0s linear 0s;}',
+      '@supports (interpolate-size:allow-keywords){:is(#form_sheld #send_form,#send_form) #qr--bar.mc3-qr-follow-input:is(.mc3-qr-input-active,:active):not([hidden],.displayNone,.mc3-hidden){max-height:fit-content;}}',
+      '@media (prefers-reduced-motion:reduce){:is(#form_sheld #send_form,#send_form) #qr--bar.mc3-qr-follow-input{transition:none !important;}}',
       '.mc3-user-drawer-header{cursor:pointer;user-select:none;}',
       '#UI-presets-block > h4.mc3-user-drawer-header, #CustomCSS-block > h4.mc3-user-drawer-header{position:relative;}',
       '#UI-presets-block > h4.mc3-user-drawer-header > button.mc3-user-drawer-arrow, #CustomCSS-block > h4.mc3-user-drawer-header > button.mc3-user-drawer-arrow{position:absolute;left:5px;top:50%;transform:translateY(-50%);}',
@@ -2518,10 +2521,13 @@
     '.mc3-btn{cursor:pointer;background:var(--black30a,rgba(0,0,0,.3));color:inherit;border:1px solid var(--SmartThemeBorderColor,#555);border-radius:6px;padding:5px 12px;font-size:12px;font-weight:500;transition:all .15s;}' +
     '.mc3-btn:hover{background:var(--black50a,rgba(128,128,128,.3));border-color:var(--SmartThemeQuoteColor,#3a6);}' +
     '.mc3-btn:active{transform:scale(.97);}' +
-    '.mc3-select{cursor:pointer;background:var(--black30a,rgba(0,0,0,.3));color:inherit;border:1px solid var(--SmartThemeBorderColor,#555);border-radius:6px;padding:5px 10px;font-size:12px;font-family:inherit;outline:none;max-width:58%;flex-shrink:0;transition:border-color .15s,background .15s;}' +
+    '.mc3-select-wrap{position:relative;display:inline-flex;align-items:center;max-width:58%;flex-shrink:0;}' +
+    '.mc3-select{box-sizing:border-box;width:100%;margin:0;-webkit-appearance:none;-moz-appearance:none;appearance:none;background:var(--black30a,rgba(0,0,0,.3));background-image:none;color:inherit;border:1px solid var(--SmartThemeBorderColor,#555);border-radius:6px;padding:5px 26px 5px 10px;font-size:12px;font-family:inherit;outline:none;cursor:pointer;transition:border-color .15s,background .15s;}' +
     '.mc3-select:hover,.mc3-select:focus{border-color:var(--SmartThemeQuoteColor,#3a6);}' +
-    '.mc3-select option{background:#1e1e1e;color:var(--mc3-font-color,var(--SmartThemeBodyColor,#eee));}' +
-    '@supports (color:oklch(from #eee l c h)){.mc3-select option{background-color:oklch(from var(--mc3-font-color,var(--SmartThemeBodyColor,#eee)) clamp(.12,calc((.56 - l) * 100),.97) 0 0 / 1);}}' +
+    '.mc3-select-arrow{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:11px;line-height:1;opacity:.75;pointer-events:none;transition:opacity .15s,color .15s;}' +
+    '.mc3-select-wrap:hover .mc3-select-arrow,.mc3-select-wrap:focus-within .mc3-select-arrow{opacity:1;color:var(--SmartThemeQuoteColor,#3a6);}' +
+    '.mc3-select option,.mc3-select option:not(:checked){background:#1e1e1e;color:var(--mc3-font-color,var(--SmartThemeBodyColor,#eee));}' +
+    '@supports (color:oklch(from #eee l c h)){.mc3-select option,.mc3-select option:not(:checked){background-color:oklch(from var(--mc3-font-color,var(--SmartThemeBodyColor,#eee)) clamp(.12,calc((.56 - l) * 100),.97) 0 0 / 1);}}' +
     // RGB 拾色器样式
     '.mc3-color-picker-box{display:flex;flex-direction:column;gap:10px;margin-top:10px;padding:12px;background:var(--black30a,rgba(0,0,0,.25));border:1px solid var(--SmartThemeBorderColor,#444);border-radius:8px;box-sizing:border-box;}' +
     '.mc3-rgb-row{display:flex;align-items:center;gap:10px;}' +
@@ -2952,11 +2958,14 @@
     const curQrMode = settings.qrDisplayMode || 'inputArrow';
     html += '<div class="mc3-setting-row" style="gap:12px;">' +
       '<label class="mc3-setting-label" for="mc3-set-qr-display-mode">QR栏展开方式</label>' +
-      '<select id="mc3-set-qr-display-mode" class="mc3-select" data-action="set-qr-display-mode">' +
-      Store.QR_DISPLAY_MODES.map(([val, text]) =>
-        '<option value="' + val + '"' + (curQrMode === val ? ' selected' : '') + '>' + text + '</option>'
-      ).join('') +
-      '</select>' +
+      '<div class="mc3-select-wrap">' +
+        '<select id="mc3-set-qr-display-mode" class="mc3-select" data-action="set-qr-display-mode">' +
+        Store.QR_DISPLAY_MODES.map(([val, text]) =>
+          '<option value="' + val + '"' + (curQrMode === val ? ' selected' : '') + '>' + text + '</option>'
+        ).join('') +
+        '</select>' +
+        '<span class="mc3-select-arrow" aria-hidden="true">▾</span>' +
+      '</div>' +
       '</div>';
     html += '<div class="mc3-setting-row" style="gap:12px;">' +
       '<div style="min-width:0;flex:1;">' +
