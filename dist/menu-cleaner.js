@@ -1,9 +1,9 @@
-// version 1202.0.0
+// version 1202.0.1
 
 (function () {
   'use strict';
 
-  const VERSION = '1202.0.0';
+  const VERSION = '1202.0.1';
   const doc = window.frameElement ? window.parent.document : document;
   const win = window.frameElement ? window.parent : window;
   const STORAGE_KEY = 'menu_cleaner3_settings'; 
