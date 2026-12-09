@@ -1,9 +1,9 @@
-// version 1209.0.0
+// version 1209.0.1
 
 (function () {
   'use strict';
 
-  const VERSION = '1209.0.0';
+  const VERSION = '1209.0.1';
   const doc = window.frameElement ? window.parent.document : document;
   const win = window.frameElement ? window.parent : window;
   const STORAGE_KEY = 'menu_cleaner3_settings'; 
@@ -2534,13 +2534,26 @@
     '.mc3-btn{cursor:pointer;background:var(--black30a,rgba(0,0,0,.3));color:inherit;border:1px solid var(--SmartThemeBorderColor,#555);border-radius:6px;padding:5px 12px;font-size:12px;font-weight:500;transition:all .15s;}' +
     '.mc3-btn:hover{background:var(--black50a,rgba(128,128,128,.3));border-color:var(--SmartThemeQuoteColor,#3a6);}' +
     '.mc3-btn:active{transform:scale(.97);}' +
-    '.mc3-select-wrap{position:relative;display:inline-flex;align-items:center;max-width:58%;flex-shrink:0;}' +
-    '.mc3-select{box-sizing:border-box;width:100%;margin:0;-webkit-appearance:none;-moz-appearance:none;appearance:none;background:var(--black30a,rgba(0,0,0,.3));background-image:none;color:inherit;border:1px solid var(--SmartThemeBorderColor,#555);border-radius:6px;padding:5px 26px 5px 10px;font-size:12px;font-family:inherit;outline:none;cursor:pointer;transition:border-color .15s,background .15s;}' +
-    '.mc3-select:hover,.mc3-select:focus{border-color:var(--SmartThemeQuoteColor,#3a6);}' +
-    '.mc3-select-arrow{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:11px;line-height:1;opacity:.75;pointer-events:none;transition:opacity .15s,color .15s;}' +
-    '.mc3-select-wrap:hover .mc3-select-arrow,.mc3-select-wrap:focus-within .mc3-select-arrow{opacity:1;color:var(--SmartThemeQuoteColor,#3a6);}' +
-    '.mc3-select option,.mc3-select option:not(:checked){background:#1e1e1e;color:var(--mc3-font-color,var(--SmartThemeBodyColor,#eee));}' +
-    '@supports (color:oklch(from #eee l c h)){.mc3-select option,.mc3-select option:not(:checked){background-color:oklch(from var(--mc3-font-color,var(--SmartThemeBodyColor,#eee)) clamp(.12,calc((.56 - l) * 100),.97) 0 0 / 1);}}' +
+    '.mc3-select-wrap{position:relative;display:inline-flex;align-items:center;min-width:min(176px,58%);max-width:58%;flex-shrink:0;}' +
+    '.mc3-select-wrap.mc3-open{z-index:30;}' +
+    '.mc3-select{box-sizing:border-box;width:100%;min-height:0;margin:0;display:inline-flex;align-items:center;justify-content:space-between;gap:8px;-webkit-appearance:none;appearance:none;background:var(--black30a,rgba(0,0,0,.3));color:inherit;border:1px solid var(--SmartThemeBorderColor,#555);border-radius:6px;padding:5px 9px 5px 10px;font-size:12px;font-family:inherit;line-height:1.35;box-shadow:none;text-shadow:none;outline:none;cursor:pointer;transition:border-color .15s,background .15s;}' +
+    '.mc3-select:hover,.mc3-select:focus-visible,.mc3-select-wrap.mc3-open .mc3-select{border-color:var(--SmartThemeQuoteColor,#3a6);}' +
+    '.mc3-select-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;}' +
+    '.mc3-select-arrow{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:12px;height:12px;line-height:1;opacity:.75;pointer-events:none;transform:rotate(0deg);transform-origin:center;transition:transform .2s cubic-bezier(.4,0,.2,1),opacity .15s,color .15s;}' +
+    '.mc3-select-arrow svg{display:block;width:12px;height:12px;}' +
+    '.mc3-select-wrap:hover .mc3-select-arrow,.mc3-select:focus-visible .mc3-select-arrow,.mc3-select-wrap.mc3-open .mc3-select-arrow{opacity:1;color:var(--SmartThemeQuoteColor,#3a6);}' +
+    '.mc3-select-wrap.mc3-open .mc3-select-arrow{transform:rotate(180deg);}' +
+    '.mc3-select-menu{position:absolute;top:calc(100% + 4px);right:0;min-width:100%;width:max-content;max-width:min(240px,calc(94vw - 48px));z-index:31;padding:4px;box-sizing:border-box;border-radius:8px;border:1px solid var(--SmartThemeBorderColor,#555);background:#1e1e1e linear-gradient(var(--mc3-popup-tint),var(--mc3-popup-tint));color:var(--mc3-font-color,var(--SmartThemeBodyColor,#eee));box-shadow:0 8px 24px rgba(0,0,0,.42);display:flex;flex-direction:column;gap:2px;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-4px) scale(.98);transform-origin:top right;transition:opacity .16s ease,transform .18s cubic-bezier(.4,0,.2,1),visibility 0s linear .18s;}' +
+    '.mc3-select-wrap.mc3-open .mc3-select-menu{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0) scale(1);transition:opacity .16s ease,transform .18s cubic-bezier(.4,0,.2,1),visibility 0s linear 0s;}' +
+    '.mc3-select-wrap.mc3-select-up .mc3-select-menu{top:auto;bottom:calc(100% + 4px);transform:translateY(4px) scale(.98);transform-origin:bottom right;}' +
+    '.mc3-select-wrap.mc3-select-up.mc3-open .mc3-select-menu{transform:translateY(0) scale(1);}' +
+    '.mc3-select-option{box-sizing:border-box;width:100%;min-height:0;margin:0;padding:6px 10px;border:none;border-radius:5px;-webkit-appearance:none;appearance:none;background:transparent;color:inherit;font-size:12px;font-family:inherit;line-height:1.35;text-align:left;box-shadow:none;text-shadow:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;white-space:nowrap;transition:background .12s,color .12s;}' +
+    '.mc3-select-option:hover,.mc3-select-option:focus-visible{background:var(--black30a,rgba(128,128,128,.22));outline:none;}' +
+    '.mc3-select-option.active,.mc3-select-option.active:hover{background:var(--SmartThemeQuoteColor,#3a6);color:#fff;font-weight:600;}' +
+    '.mc3-select-option-check{font-size:11px;line-height:1;opacity:0;flex-shrink:0;}' +
+    '.mc3-select-option.active .mc3-select-option-check{opacity:1;}' +
+    '@supports (color:oklch(from #eee l c h)){.mc3-select-menu{background-color:oklch(from var(--mc3-font-color,var(--SmartThemeBodyColor,#eee)) clamp(.12,calc((.56 - l) * 100),.97) 0 0 / 1);}}' +
+    '@media (prefers-reduced-motion:reduce){.mc3-select-arrow,.mc3-select-menu{transition:none !important;}}' +
     // RGB 拾色器样式
     '.mc3-color-picker-box{display:flex;flex-direction:column;gap:10px;margin-top:10px;padding:12px;background:var(--black30a,rgba(0,0,0,.25));border:1px solid var(--SmartThemeBorderColor,#444);border-radius:8px;box-sizing:border-box;}' +
     '.mc3-rgb-row{display:flex;align-items:center;gap:10px;}' +
@@ -2969,15 +2982,25 @@
     
     html += '</div>';
     const curQrMode = settings.qrDisplayMode || 'inputArrow';
+    const curQrLabel = (Store.QR_DISPLAY_MODES.find(([v]) => v === curQrMode) || Store.QR_DISPLAY_MODES[1])[1];
     html += '<div class="mc3-setting-row" style="gap:12px;">' +
-      '<label class="mc3-setting-label" for="mc3-set-qr-display-mode">QR栏展开方式</label>' +
-      '<div class="mc3-select-wrap">' +
-        '<select id="mc3-set-qr-display-mode" class="mc3-select" data-action="set-qr-display-mode">' +
-        Store.QR_DISPLAY_MODES.map(([val, text]) =>
-          '<option value="' + val + '"' + (curQrMode === val ? ' selected' : '') + '>' + text + '</option>'
-        ).join('') +
-        '</select>' +
-        '<span class="mc3-select-arrow" aria-hidden="true">▾</span>' +
+      '<label id="mc3-set-qr-display-mode-label" class="mc3-setting-label" for="mc3-set-qr-display-mode">QR栏展开方式</label>' +
+      '<div class="mc3-select-wrap" data-select-id="mc3-set-qr-display-mode">' +
+        '<button type="button" id="mc3-set-qr-display-mode" class="mc3-select" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="mc3-set-qr-display-mode-menu" aria-labelledby="mc3-set-qr-display-mode-label" data-action="toggle-select" data-value="' + escHtml(curQrMode) + '">' +
+          '<span class="mc3-select-text">' + escHtml(curQrLabel) + '</span>' +
+          '<span class="mc3-select-arrow" aria-hidden="true">' +
+            '<svg viewBox="0 0 12 12" width="12" height="12" focusable="false"><path d="M2.5 4.25L6 7.75L9.5 4.25" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+          '</span>' +
+        '</button>' +
+        '<div id="mc3-set-qr-display-mode-menu" class="mc3-select-menu" role="listbox" aria-labelledby="mc3-set-qr-display-mode-label">' +
+        Store.QR_DISPLAY_MODES.map(([val, text]) => {
+          const isActive = curQrMode === val;
+          return '<button type="button" class="mc3-select-option' + (isActive ? ' active' : '') + '" role="option" aria-selected="' + (isActive ? 'true' : 'false') + '" data-action="set-qr-display-mode" data-value="' + escHtml(val) + '">' +
+            '<span class="mc3-select-option-label">' + escHtml(text) + '</span>' +
+            '<span class="mc3-select-option-check" aria-hidden="true">✓</span>' +
+          '</button>';
+        }).join('') +
+        '</div>' +
       '</div>' +
       '</div>';
     html += '<div class="mc3-setting-row" style="gap:12px;">' +
@@ -3181,6 +3204,45 @@
         const selectors = e.target.id === 'mc3-excluded-selector-input' ? ExcludedSelectors : CustomSelectors;
         const res = selectors.add(e.target.value.trim());
         if (!res.success) { alert(res.error); e.target.focus(); } else { renderPopup(); }
+        return;
+      }
+      const wrap = e.target && e.target.closest ? e.target.closest('.mc3-select-wrap') : null;
+      if (wrap) {
+        const isOpen = wrap.classList.contains('mc3-open');
+        const trigger = wrap.querySelector('.mc3-select');
+        const opts = Array.from(wrap.querySelectorAll('.mc3-select-option'));
+        if (e.key === 'Escape' && isOpen) {
+          e.preventDefault();
+          e.stopPropagation();
+          closeCustomSelects();
+          if (trigger) trigger.focus();
+          return;
+        }
+        if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && opts.length) {
+          e.preventDefault();
+          const curIdx = opts.indexOf(doc.activeElement);
+          if (!isOpen) {
+            openCustomSelect(wrap);
+            const activeOpt = wrap.querySelector('.mc3-select-option.active');
+            const targetOpt = activeOpt || (e.key === 'ArrowUp' ? opts[opts.length - 1] : opts[0]);
+            if (targetOpt) targetOpt.focus();
+          } else if (curIdx === -1) {
+            const targetOpt = e.key === 'ArrowUp' ? opts[opts.length - 1] : opts[0];
+            if (targetOpt) targetOpt.focus();
+          } else {
+            const nextIdx = (curIdx + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length;
+            opts[nextIdx].focus();
+          }
+          return;
+        }
+        if ((e.key === 'Home' || e.key === 'End') && isOpen && opts.length) {
+          e.preventDefault();
+          opts[e.key === 'Home' ? 0 : opts.length - 1].focus();
+          return;
+        }
+        if (e.key === 'Tab' && isOpen) {
+          closeCustomSelects();
+        }
       }
     });
     popup.addEventListener('input', (e) => {
@@ -3224,8 +3286,57 @@
     });
   }
 
+  function isTargetInSelectWrap(target, wrap) {
+    if (!target || !wrap) return false;
+    if (wrap.contains(target)) return true;
+    const selectId = wrap.getAttribute('data-select-id');
+    const label = target.closest ? target.closest('label[for]') : null;
+    return !!(selectId && label && label.getAttribute('for') === selectId);
+  }
+
+  function closeCustomSelects(exceptWrap) {
+    const popup = doc.getElementById('mc3-popup');
+    if (!popup) return;
+    for (const wrap of popup.querySelectorAll('.mc3-select-wrap.mc3-open')) {
+      if (exceptWrap && wrap === exceptWrap) continue;
+      wrap.classList.remove('mc3-open');
+      const trigger = wrap.querySelector('.mc3-select');
+      if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  function closeCustomSelectsOutside(target) {
+    const popup = doc.getElementById('mc3-popup');
+    if (!popup) return;
+    for (const wrap of popup.querySelectorAll('.mc3-select-wrap.mc3-open')) {
+      if (!isTargetInSelectWrap(target, wrap)) {
+        wrap.classList.remove('mc3-open');
+        const trigger = wrap.querySelector('.mc3-select');
+        if (trigger) trigger.setAttribute('aria-expanded', 'false');
+      }
+    }
+  }
+
+  function openCustomSelect(wrap) {
+    if (!wrap) return;
+    closeCustomSelects(wrap);
+    const trigger = wrap.querySelector('.mc3-select');
+    const menu = wrap.querySelector('.mc3-select-menu');
+    if (trigger && menu) {
+      const body = doc.getElementById('mc3-body');
+      const bounds = body ? body.getBoundingClientRect() : { top: 0, bottom: win.innerHeight || doc.documentElement.clientHeight || 0 };
+      const rect = trigger.getBoundingClientRect();
+      const menuHeight = menu.offsetHeight || 110;
+      const spaceBelow = bounds.bottom - rect.bottom;
+      const spaceAbove = rect.top - bounds.top;
+      wrap.classList.toggle('mc3-select-up', spaceBelow < menuHeight + 8 && spaceAbove > spaceBelow);
+    }
+    wrap.classList.add('mc3-open');
+    if (trigger) trigger.setAttribute('aria-expanded', 'true');
+  }
+
   function openPopup() { ensureExtensionsHydrated(); buildPopup(); renderPopup(); doc.getElementById('mc3-overlay').style.display = 'flex'; }
-  function closePopup() { const o = doc.getElementById('mc3-overlay'); if (o) o.style.display = 'none'; }
+  function closePopup() { closeCustomSelects(); const o = doc.getElementById('mc3-overlay'); if (o) o.style.display = 'none'; }
 
   // ─── §11  UI — INTERACT ──────────────────────────────────────────────────────
 
@@ -3246,12 +3357,34 @@
       saveSettings();
     },
 
-    'set-qr-display-mode': (t) => {
-      const val = t.value;
+    'toggle-select': (t) => {
+      const wrap = t.closest('.mc3-select-wrap');
+      if (!wrap) return;
+      if (wrap.classList.contains('mc3-open')) closeCustomSelects();
+      else openCustomSelect(wrap);
+    },
+
+    'set-qr-display-mode': (t, e) => {
+      const val = t.getAttribute('data-value') || t.value;
       if (!Store.isValidQrDisplayMode(val)) return;
       settings.qrDisplayMode = val;
       saveSettings();
       applyAll();
+      const wrap = t.closest ? t.closest('.mc3-select-wrap') : null;
+      if (wrap) {
+        const trigger = wrap.querySelector('.mc3-select');
+        const textEl = wrap.querySelector('.mc3-select-text');
+        const modeEntry = Store.QR_DISPLAY_MODES.find(([k]) => k === val);
+        if (trigger) trigger.setAttribute('data-value', val);
+        if (textEl && modeEntry) textEl.textContent = modeEntry[1];
+        for (const opt of wrap.querySelectorAll('.mc3-select-option')) {
+          const isActive = opt.getAttribute('data-value') === val;
+          opt.classList.toggle('active', isActive);
+          opt.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        }
+        closeCustomSelects();
+        if (e && e.detail === 0 && trigger) trigger.focus();
+      }
     },
 
     'set-colmode': (t) => { setColumnMode(t.getAttribute('data-val')); renderPopup(); },
@@ -3457,6 +3590,7 @@
   };
 
   function onPopupClick(e) {
+    closeCustomSelectsOutside(e.target);
     const t = e.target.closest('[data-action]'); if (!t || t.tagName === 'SELECT') return;
     const handler = POPUP_ACTIONS[t.getAttribute('data-action')];
     if (handler) handler(t, e);
@@ -3489,6 +3623,7 @@
   }
 
   function onPopupPointerDown(e) {
+    closeCustomSelectsOutside(e.target);
     const handle = e.target.closest('.mc3-handle'); if (!handle) return;
     const isSgHandle = handle.classList.contains('mc3-sg-handle');
     let dragEl, list;
