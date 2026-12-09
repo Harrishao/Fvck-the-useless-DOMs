@@ -1,9 +1,9 @@
-// version 1202.0.1
+// version 1209.0.0
 
 (function () {
   'use strict';
 
-  const VERSION = '1202.0.1';
+  const VERSION = '1209.0.0';
   const doc = window.frameElement ? window.parent.document : document;
   const win = window.frameElement ? window.parent : window;
   const STORAGE_KEY = 'menu_cleaner3_settings'; 
@@ -32,7 +32,7 @@
       button: '#options_button',
       containers: ['#options .options-content'],
       forceFlex: true,
-      mode: 'children', itemFilter: 'a', label: 'text',
+      mode: 'children', itemFilter: 'a', allowRowWrapper: true, label: 'text',
       supportsPseudoSubgroups: true,
     },
     {
@@ -1104,7 +1104,15 @@
     if (group.mode === 'children') {
       for (const c of children) {
         if (isSelf(c)) continue;
-        if (group.itemFilter && !c.matches(group.itemFilter)) continue;
+        if (group.itemFilter && !c.matches(group.itemFilter)) {
+          if (group.allowRowWrapper) {
+            const inner = Array.from(c.children).filter((ch) => !isSelf(ch) && ch.matches(group.itemFilter));
+            if (inner.length === 1) {
+              out.push({ el: inner[0], label: labelOf(inner[0], group), rowUnitOnly: true });
+            }
+          }
+          continue;
+        }
         out.push({ el: c, label: labelOf(c, group) });
       }
       return out;
@@ -1227,6 +1235,7 @@
             if (byKey[key]) {
               byKey[key].els.push(el);
               if (byKey[key].units && unit) byKey[key].units.push(unit);
+              if (cand.rowUnitOnly) byKey[key].rowUnitOnly = true;
               if (!isOwnVisible(byKey[key].el) && isOwnVisible(el)) { byKey[key].el = el; byKey[key].unit = unit; }
               continue;
             }
@@ -1239,12 +1248,14 @@
         } else if (byKey[key]) {
           byKey[key].els.push(el);
           if (byKey[key].units && unit) byKey[key].units.push(unit);
+          if (cand.rowUnitOnly) byKey[key].rowUnitOnly = true;
           continue;
         }
 
         const rec = { key, el, els: [el], unit, units: unit ? [unit] : [], groupId: group.id, container: containerSel, label };
         if (column !== undefined) rec.column = column;
         if (cand.isDehydrated) rec.isDehydrated = true;
+        if (cand.rowUnitOnly) rec.rowUnitOnly = true;
         records.push(rec);
         byKey[key] = rec;
 
@@ -1587,7 +1598,7 @@
       const offset = (r.elOffsets && r.elOffsets[idx]) || 0;
       const displaySlot = useDoubleStride ? (hasPseudoHeaders ? slot * 2 + 1 : slot * 2 + offset) : slot;
       if (unit && (!unitSlot.has(unit) || displaySlot < unitSlot.get(unit))) unitSlot.set(unit, displaySlot);
-      if (el && el !== unit) ManagedDom.style(el, 'order', String(displaySlot));
+      if (el && el !== unit && !r.rowUnitOnly) ManagedDom.style(el, 'order', String(displaySlot));
     });
     unitSlot.forEach((slot, unit) => { if (unit) ManagedDom.style(unit, 'order', String(slot)); });
   }
@@ -1602,7 +1613,9 @@
   function applyHides(group, records) {
     const byUnit = new Map();
     forEachElUnit(records, (el, unit, r) => {
-      ManagedDom.toggle(el, 'mc3-hidden', isRecordEffectivelyHidden(group, r));
+      if (!r.rowUnitOnly || !unit) {
+        ManagedDom.toggle(el, 'mc3-hidden', isRecordEffectivelyHidden(group, r));
+      }
       if (unit) {
         if (!byUnit.has(unit)) byUnit.set(unit, []);
         byUnit.get(unit).push(r);
